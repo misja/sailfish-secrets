@@ -247,11 +247,19 @@ CryptoPlugin::~CryptoPlugin()
   public key data, but not private or secret key data.  It should include the
   filter data which was specified in the \a keyTemplate, and it should have
   its algorithm and size set appropriately.  Its identifier should be set to
-  that of the \a keyTemplate.
+  that of the \a keyTemplate, unless the plugin names its keys itself.
 
   The key template will contain an identifier which specifies the name of the
   collection into which the generated key should be stored, and also the name
-  of the key in that collection.
+  of the key in that collection.  A plugin which names its keys itself may
+  store the key under another identifier: the identifier of \a keyMetadata
+  is then the one clients use to refer to the key.
+
+  The storage plugin must then list the key under that identifier in
+  its collectionNames() and secretNames(): after the store, the daemon
+  reads them again and gives a new collection and key the same default
+  metadata as at its start, not the metadata of the template's
+  collection.
 
   If the collection name specified in the identifier of the \a keyTemplate
   does not specify a valid collection managed by the plugin, the plugin
@@ -314,7 +322,15 @@ CryptoPlugin::~CryptoPlugin()
          specified and usable key, which is stored to the key storage managed
          by the plugin, and a reference to that key is written to the
          out-parameter \a keyMetadata. The identification of the newly imported
-         key is defined in \a keyTemplate.
+         key is defined in \a keyTemplate, unless the plugin names its keys
+         itself: the identifier of \a keyMetadata is then the one clients
+         use to refer to the key.
+
+  The storage plugin must then list the key under that identifier in
+  its collectionNames() and secretNames(): after the store, the daemon
+  reads them again and gives a new collection and key the same default
+  metadata as at its start, not the metadata of the template's
+  collection.
 
   If the plugin itself is locked, this function should return a
   Sailfish::Crypto::Result with the result code set to

@@ -191,6 +191,10 @@ CryptoStoragePluginWrapper::generateAndStoreKey(
         }
     }
 
+    if (result.code() == Result::Succeeded) {
+        synchronizeStoredKey(metadata, *keyReference);
+    }
+
     return result;
 }
 
@@ -229,5 +233,32 @@ CryptoStoragePluginWrapper::importAndStoreKey(
         }
     }
 
+    if (result.code() == Result::Succeeded) {
+        synchronizeStoredKey(metadata, *keyReference);
+    }
+
     return result;
+}
+
+void
+CryptoStoragePluginWrapper::synchronizeStoredKey(
+        const Sailfish::Secrets::Daemon::ApiImpl::SecretMetadata &metadata,
+        const Sailfish::Crypto::Key &keyReference)
+{
+    if (keyReference.collectionName() == metadata.collectionName
+            && keyReference.name() == metadata.secretName) {
+        return;
+    }
+
+    // The plugin stored the key under an identifier of its own:
+    // read the collections and keys of the plugin again, as at start up.
+    // initialize() leaves the plugin uninitialized if it could not read
+    // every collection, so that a later call tries again.
+    m_initialized = false;
+    if (!initialize() || !isInitialized()) {
+        qCWarning(lcSailfishSecretsDaemon) << "Unable to synchronize all metadata for plugin"
+                                           << m_encryptedStoragePlugin->name()
+                                           << "after storing key" << keyReference.name()
+                                           << "in collection" << keyReference.collectionName();
+    }
 }
